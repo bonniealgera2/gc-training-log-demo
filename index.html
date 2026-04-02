@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grand Canyon R2R — Training Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --canyon-red: #C45C2E;
+  --canyon-amber: #E8A44A;
+  --canyon-stone: #8B7355;
+  --canyon-sand: #F2E8D9;
+  --canyon-deep: #2C1810;
+  --canyon-dusk: #4A3728;
+  --surface: #FDFAF6;
+  --surface-2: #F5EDE0;
+  --surface-3: #EDE0CC;
+  --text-primary: #2C1810;
+  --text-secondary: #6B5744;
+  --text-muted: #9C856E;
+  --border: rgba(139,115,85,0.2);
+  --border-strong: rgba(139,115,85,0.4);
+  --green: #5A7A4A;
+  --green-bg: #EBF2E6;
+  --amber-bg: #FDF3E0;
+  --orange: #C47830;
+  --orange-bg: #FCECD8;
+  --red: #B84040;
+  --red-bg: #FAEAEA;
+  --radius: 10px;
+  --radius-lg: 16px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+.app-header {
+  background: var(--canyon-deep);
+  color: white;
+  padding: 1.5rem 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  border-bottom: 3px solid var(--canyon-red);
+}
+.app-title { font-family: 'DM Serif Display', serif; font-size: 22px; font-weight: 400; letter-spacing: 0.01em; }
+.app-subtitle { font-size: 12px; color: rgba(255,255,255,0.5); margin-top: 2px; font-weight: 300; letter-spacing: 0.08em; text-transform: uppercase; }
+.header-actions { display: flex; gap: 8px; }
+.btn { font-family: 'DM Sans', sans-serif; font-size: 12px; padding: 7px 14px; border-radius: var(--radius); border: 1px solid var(--border-strong); background: transparent; color: var(--text-primary); cursor: pointer; font-weight: 500; transition: all .15s; }
+.btn:hover { background: var(--surface-2); }
+.btn-ghost { border-color: rgba(255,255,255,0.25); color: rgba(255,255,255,0.85); background: transparent; }
+.btn-ghost:hover { background: rgba(255,255,255,0.1); }
+.btn-primary { background: var(--canyon-red); color: white; border-color: transparent; }
+.btn-primary:hover { background: #B5502A; }
+.btn-danger { color: var(--red); border-color: rgba(184,64,64,0.3); font-size: 11px; padding: 3px 8px; }
+.btn-danger:hover { background: var(--red-bg); }
+.main { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1.5rem 4rem; }
+.stats-bar { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; margin-bottom: 1.5rem; }
+.stat-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; }
+.stat-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 4px; }
+.stat-val { font-family: 'DM Serif Display', serif; font-size: 26px; color: var(--canyon-red); }
+.knee-chart-card { background: white; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px 20px; margin-bottom: 1.5rem; }
+.card-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 12px; font-weight: 500; }
+.filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1.2rem; align-items: center; }
+.filter-bar label { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+select { font-family: 'DM Sans', sans-serif; font-size: 12px; padding: 6px 10px; border-radius: var(--radius); border: 1px solid var(--border-strong); background: white; color: var(--text-primary); cursor: pointer; }
+.week-card { background: white; border: 1px solid var(--border); border-radius: var(--radius-lg); margin-bottom: 10px; overflow: hidden; transition: box-shadow .15s; }
+.week-card:hover { box-shadow: 0 2px 12px rgba(44,24,16,0.08); }
+.week-hdr { display: grid; grid-template-columns: 28px 1fr auto auto auto auto; gap: 10px; align-items: center; padding: 12px 16px; background: var(--surface-2); cursor: pointer; user-select: none; border-bottom: 1px solid transparent; transition: background .1s; }
+.week-hdr:hover { background: var(--surface-3); }
+.week-hdr.is-open { border-bottom-color: var(--border); }
+.chev { width: 18px; height: 18px; border-radius: 50%; background: var(--border); display: flex; align-items: center; justify-content: center; font-size: 8px; color: var(--text-muted); transition: transform .15s, background .15s; flex-shrink: 0; }
+.chev.open { transform: rotate(90deg); background: var(--canyon-red); color: white; }
+.wk-info { min-width: 0; }
+.wk-num { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.wk-date { font-family: 'DM Serif Display', serif; font-size: 15px; color: var(--text-primary); }
+.wk-focus { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prog-wrap { margin-top: 4px; }
+.prog-bar { height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; width: 140px; }
+.prog-fill { height: 100%; background: var(--canyon-red); border-radius: 2px; transition: width .3s; }
+.wk-hrs { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+.wk-vert { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+.ph-badge { font-size: 10px; padding: 3px 8px; border-radius: 20px; font-weight: 500; white-space: nowrap; letter-spacing: 0.03em; }
+.ph-Transition { background: #E6F5EE; color: #2A6B45; }
+.ph-Base { background: #E6F0FB; color: #1A4D8C; }
+.ph-Build { background: #EDE8FC; color: #4A3089; }
+.ph-Peak { background: #FCE8E0; color: #8C2A10; }
+.ph-Taper { background: #E8F2E0; color: #3A5C28; }
+.ph-Recovery { background: #F0EDE8; color: #5A4A38; }
+.knee-hdr-badge { font-size: 10px; padding: 3px 8px; border-radius: 20px; font-weight: 500; white-space: nowrap; }
+.week-body { display: none; padding: 16px; }
+.week-body.open { display: block; }
+.days-grid { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 6px; margin-bottom: 16px; }
+.day-col { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; background: var(--surface); min-height: 80px; }
+.day-lbl { font-size: 9px; font-weight: 500; color: var(--text-muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.05em; }
+.chip { font-size: 10px; padding: 3px 5px; border-radius: 5px; margin-bottom: 3px; line-height: 1.4; cursor: pointer; transition: opacity .1s; }
+.chip:hover { opacity: .8; }
+.chip-nc { cursor: default; }
+.c-hike { background: #DDEEF9; color: #1A5A8C; }
+.c-strength { background: #E8E2F9; color: #3D2A8C; }
+.c-bike { background: #E0F0D8; color: #2A5C1A; }
+.c-swim { background: #D8F0E8; color: #1A5C40; }
+.c-run { background: #F9E8D8; color: #8C3A1A; }
+.c-stairs { background: #F9F0D8; color: #8C5A1A; }
+.c-rest { background: #EEEBE6; color: #5A4A38; }
+.c-bb { background: #F9D8D8; color: #8C1A1A; }
+.workout-detail { background: var(--surface-2); border-radius: var(--radius); padding: 8px 10px; margin-top: 4px; font-size: 10px; line-height: 1.8; display: none; border: 1px solid var(--border); }
+.workout-detail.open { display: block; }
+.workout-detail-title { font-weight: 500; color: var(--canyon-dusk); margin-bottom: 4px; font-size: 10px; }
+.workout-detail ol { margin-left: 14px; color: var(--text-secondary); }
+.divider { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+.actuals-row { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; margin-bottom: 14px; }
+.act-card { background: var(--surface-2); border-radius: var(--radius); padding: 10px 12px; text-align: center; border: 1px solid var(--border); }
+.act-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 3px; }
+.act-val { font-family: 'DM Serif Display', serif; font-size: 22px; color: var(--canyon-red); }
+.act-sub { font-size: 10px; color: var(--text-muted); margin-top: 1px; }
+.knee-section { margin-bottom: 14px; }
+.section-label { font-size: 11px; font-weight: 500; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+.knee-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.knee-btns { display: flex; gap: 4px; flex-wrap: wrap; }
+.kb { width: 32px; height: 32px; border-radius: var(--radius); border: 1px solid var(--border-strong); background: white; color: var(--text-primary); font-size: 12px; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: all .1s; display: flex; align-items: center; justify-content: center; font-weight: 500; }
+.kb:hover { border-color: var(--canyon-stone); }
+.kb.sel-green { background: #5A7A4A; color: white; border-color: transparent; }
+.kb.sel-amber { background: #C47830; color: white; border-color: transparent; }
+.kb.sel-orange { background: #C45C2E; color: white; border-color: transparent; }
+.kb.sel-red { background: #B84040; color: white; border-color: transparent; }
+.knee-desc-text { font-size: 11px; color: var(--text-muted); font-style: italic; }
+.log-form { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px; margin-bottom: 12px; }
+.form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; margin-bottom: 8px; }
+.form-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; margin-bottom: 8px; }
+.field { display: flex; flex-direction: column; gap: 3px; }
+.field label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); font-weight: 500; }
+.field input, .field select, .field textarea {
+  font-family: 'DM Sans', sans-serif; font-size: 12px; padding: 7px 10px;
+  border-radius: var(--radius); border: 1px solid var(--border-strong);
+  background: white; color: var(--text-primary); width: 100%;
+  transition: border-color .15s;
+}
+.field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--canyon-red); }
+.field textarea { resize: vertical; min-height: 56px; }
+.notes-field { width: 100%; font-family: 'DM Sans', sans-serif; font-size: 12px; padding: 8px 10px; border-radius: var(--radius); border: 1px solid var(--border-strong); background: white; color: var(--text-primary); resize: vertical; min-height: 60px; margin-bottom: 10px; transition: border-color .15s; }
+.notes-field:focus { outline: none; border-color: var(--canyon-red); }
+.form-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.status-msg { font-size: 11px; color: var(--green); font-weight: 500; min-height: 16px; }
+.entry-list { display: flex; flex-direction: column; gap: 6px; }
+.entry-card { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; }
+.entry-top { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; flex-wrap: wrap; }
+.entry-type { font-size: 10px; padding: 2px 7px; border-radius: 20px; font-weight: 500; }
+.entry-meta { font-size: 11px; color: var(--text-muted); }
+.entry-metrics { display: flex; gap: 12px; margin-bottom: 3px; flex-wrap: wrap; }
+.entry-metric { font-size: 11px; color: var(--text-muted); }
+.entry-metric strong { color: var(--text-primary); font-weight: 500; }
+.entry-note { font-size: 11px; color: var(--text-muted); font-style: italic; line-height: 1.5; }
+.no-entries { font-size: 11px; color: var(--text-muted); font-style: italic; padding: 4px 0; }
+.trail-link-row { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+.trail-link-row label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); font-weight: 500; white-space: nowrap; }
+.trail-link-input { font-family: 'DM Sans', sans-serif; font-size: 12px; padding: 7px 10px; border-radius: var(--radius); border: 1px solid var(--border-strong); background: white; color: var(--text-primary); flex: 1; min-width: 200px; transition: border-color .15s; }
+.trail-link-input:focus { outline: none; border-color: var(--canyon-red); }
+.trail-link-view { font-size: 12px; color: var(--canyon-red); text-decoration: none; font-weight: 500; white-space: nowrap; }
+.trail-link-view:hover { text-decoration: underline; }
+.trail-badge { font-size: 10px; padding: 2px 8px; border-radius: 20px; background: #E6F0FB; color: #1A4D8C; font-weight: 500; white-space: nowrap; cursor: pointer; text-decoration: none; }
+.trail-badge:hover { background: #CCE0F5; }
+@media (max-width: 700px) {
+  .app-header { padding: 1rem; }
+  .main { padding: 1rem 1rem 4rem; }
+  .stats-bar { grid-template-columns: repeat(2, 1fr); }
+  .days-grid { grid-template-columns: repeat(2, 1fr); }
+  .week-hdr { grid-template-columns: 24px 1fr auto auto; }
+  .wk-hrs, .wk-vert { display: none; }
+  .actuals-row { grid-template-columns: repeat(2, 1fr); }
+  .form-grid-3 { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div>
+    <div class="app-title">Grand Canyon R2R</div>
+    <div class="app-subtitle">Training Log — Sep 30 / Oct 1, 2026</div>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-ghost" onclick="exportData()">Export JSON</button>
+    <button class="btn btn-ghost" onclick="importData()">Import JSON</button>
+  </div>
+</header>
+
+<main class="main">
+  <div class="stats-bar">
+    <div class="stat-card"><div class="stat-label">Weeks logged</div><div class="stat-val" id="st-weeks">0</div></div>
+    <div class="stat-card"><div class="stat-label">Sessions logged</div><div class="stat-val" id="st-sessions">0</div></div>
+    <div class="stat-card"><div class="stat-label">Total hours</div><div class="stat-val" id="st-hours">0</div></div>
+    <div class="stat-card"><div class="stat-label">Total vert (ft)</div><div class="stat-val" id="st-vert">0</div></div>
+  </div>
+
+  <div class="knee-chart-card">
+    <div class="card-title">Knee pain trend — weekly scores (0 = none, 10 = extreme)</div>
+    <div style="position:relative;height:130px"><canvas id="kneeChart"></canvas></div>
+  </div>
+
+  <div class="filter-bar">
+    <label>Phase:</label>
+    <select id="phFilter" onchange="renderAll()">
+      <option value="all">All phases</option>
+      <option value="Transition">Transition</option>
+      <option value="Base">Base</option>
+      <option value="Build">Build</option>
+      <option value="Peak">Peak</option>
+      <option value="Taper">Taper</option>
+      <option value="Recovery">Recovery</option>
+    </select>
+    <label style="margin-left:8px">Show:</label>
+    <select id="showFilter" onchange="renderAll()">
+      <option value="all">All weeks</option>
+      <option value="logged">Logged only</option>
+      <option value="upcoming">Upcoming only</option>
+    </select>
+  </div>
+
+  <div id="planContainer"></div>
+</main>
+
+<input type="file" id="importFile" accept=".json" style="display:none" onchange="handleImport(event)">
+
+<script>
+const WKT = {
+  A: { label: "Workout A — lower body / core", exercises: ["3x8-12 Goblet squat to seat","3x8-12 DB Romanian deadlift","3x8-10 Split squat","3x10-15 Glute bridge","3x max reps Push-ups","3x30-60 sec Plank or deadbug"] },
+  B: { label: "Workout B — upper body", exercises: ["3x8-12 DB bench press","3x8-10 Single arm DB row","3x10-12 Lat pull down","3x10-12 DB bicep curl","3x10-12 Tri pull down","3x20-30 sec Hollow hold"] },
+  C: { label: "Workout C — single-leg / carry", exercises: ["3x10-12 Single leg RDL","3x8-10 Step ups","3x10-12 Seated DB press","3x10-12 Band horizontal row","3x10-12 Band pull apart","3x10-12 Farmer's carry"] }
+};
+
+const KNEE_DESCS = ['No pain','Very minor','Mild, noticeable','Mild-moderate','Moderate','Moderate, limiting','Significant','Significant, limiting','Severe','Severe, acute','Extreme'];
+const TYPES = ["hike","strength","run","bike","swim","stairs","rest","other"];
+
+const PLAN = [
+  {wk:1,start:"Apr 2",phase:"Transition",focus:"Anatomic adaptation & cross-training",hours:5.5,days:[
+    {lbl:"Thu 4/2",sessions:[{t:"strength",l:"Workout A",wkt:"A"}]},
+    {lbl:"Fri 4/3",sessions:[{t:"strength",l:"Workout B",wkt:"B"},{t:"bike",l:"Easy bike 30 min"}]},
+    {lbl:"Sat 4/4",sessions:[{t:"strength",l:"Workout C",wkt:"C"},{t:"swim",l:"Easy swim 20 min"}]},
+    {lbl:"Sun 4/5",sessions:[{t:"rest",l:"OFF — recovery"}]},
+    {lbl:"Mon 4/6",sessions:[{t:"hike",l:"Long hike: 6 mi / 1,000 ft"}]},
+    {lbl:"Tue 4/7",sessions:[{t:"stairs",l:"Stair-stepper 30 min"},{t:"swim",l:"Easy swim 20 min"}]},
+    {lbl:"Wed 4/8",sessions:[{t:"rest",l:"OFF"}]}
+  ]},
+  {wk:2,start:"Apr 9",phase:"Transition",focus:"Anatomic adaptation & cross-training",hours:6,days:[
+    {lbl:"Thu 4/9",sessions:[{t:"strength",l:"Workout A",wkt:"A"}]},
+    {lbl:"Fri 4/10",sessions:[{t:"strength",l:"Workout B",wkt:"B"},{t:"bike",l:"Easy bike 30 min"}]},
+    {lbl:"Sat 4/11",sessions:[{t:"strength",l:"Workout C",wkt:"C"},{t:"swim",l:"Swim 25 min"}]},
+    {lbl:"Sun 4/12",sessions:[{t:"rest",l:"OFF — recovery"}]},
+    {lbl:"Mon 4/13",sessions:[{t:"hike",l:"Long hike: 6.5 mi / 1,200 ft"}]},
+    {lbl:"Tue 4/14",sessions:[{t:"stairs",l:"Stair-stepper 35 min"},{t:"bike",l:"Easy bike 30 min"}]},
+    {lbl:"Wed 4/15",sessions:[{t:"rest",l:"OFF"}]}
+  ]},
+  {wk:3,start:"Apr 16",phase:"Recovery",focus:"Recovery",hours:4,days:[
+    {lbl:"Thu 4/16",sessions:[{t:"strength",l:"Workout A (light)",wkt:"A"}]},
+    {lbl:"Fri 4/17",sessions:[{t:"swim",l:"Easy swim 25 min"}]},
+    {lbl:"Sat 4/18",sessions:[{t:"bike",l:"Easy spin 30 min"}]},
+    {lbl:"Sun 4/19",sessions:[{t:"rest",l:"OFF or walk"}]},
+    {lbl:"Mon 4/20",sessions:[{t:"hike",l:"Easy hike 3–4 mi"}]},
+    {lbl:"Tue 4/21",sessions:[{t:"stairs",l:"Stair-stepper 20 min"}]},
+    {lbl:"Wed 4/22",sessions:[{t:"rest",l:"OFF"}]}
+  ]},
+  {wk:4,start:"Apr 23",phase:"Base",focus:"General aerobic volume & max strength",hours:6,days:[
+    {lbl:"Thu 4/23",sessions:[{t:"strength",l:"Workout A",wkt:"A"}]},
+    {lbl:"Fri 4/24",sessions:[{t:"strength",l:"Workout B",wkt:"B"},{t:"bike",l:"Aerobic bike 40 min"}]},
+    {lbl:"Sat 4/25",sessions:[{t:"strength",l:"Workout C",wkt:"C"},{t:"stairs",l:"Stair-stepper 30 min"}]},
+    {lbl:"Sun 4/26",sessions:[{t:"swim",l:"Swim 40 min"}]},
+    {lbl:"Mon 4/27",sessions:[{t:"hike",l:"Long hike: 7 mi / 1,500 ft"}]},
+    {lbl:"Tue 4/28",sessions:[{t:"stairs",l:"Stair-stepper 35 min"},{t:"bike",l:"Easy bike 30 min"}]},
+    {lbl:"Wed 4/29",sessions:[{t:"rest",l:"OFF"}]}
+  ]},
+  {wk:5,start:"Apr 30",phase:"Base",focus:"General aerobic volume & max strength",hours:6.5,days:[
+    {lbl:"Thu 4/30",sessions:[{t:"strength",l:"Workout A",wkt:"A"}]},
+    {lbl:"Fri 5/1",sessions:[{t:"strength",l:"Workout B",wkt:"B"},{t:"bike",l:"Aerobic bike 40 min"}]},
+    {lbl:"Sat 5/2",sessions:[{t:"strength",l:"Workout C",wkt:"C"},{t:"stairs",l:"Stair-stepper 35 min"}]},
+    {lbl:"Sun 5/3",sessions:[{t:"swim",l:"Swim 45 min"}]},
+    {lbl:"Mon 5/4",sessions:[{t:"hike",l:"Long hike: 8 mi / 1,800 ft"}]},
+    {lbl:"Tue 5/5",sessions:[{t:"stairs",l:"Stair-stepper 40 min"},{t:"bike",l:"Easy bike 35 min"}]},
+    {lbl:"Wed 5/6",sessions:[{t:"rest",l:"OFF"}]}
+  ]},
+  {wk:6,start:"May 7",phase:"Base",focus:"General aerobic volume & max strength",hours:7,days:[
+    {lbl:"Thu 5/7",sessions:[{t:"strength",l:"Workout A",wkt:"A"}]},
+    {lbl:"Fri 5/8",sessions:[{t:"strength",l:"Workout B",wkt:"B"},{t:"bike",l:"Aerobic bike 45 min"}]},
+    {lbl:"Sat 5/9",sessions:[{t:"strength",l:"Workout C",wkt:"C"},{t:"stairs",l:"Stair-stepper 40 min"}]},
+    {lbl:"Sun 5/10",sessions:[{t:"swim",l:"Swim 45 min"}]},
+    {lbl:"Mon 5/11",sessions:[{t:"hike",l:"Long hike: 8 mi / 2,000 ft"}]},
+    {lbl:"Tue 5/12",sessions:[{t:"stairs",l:"Stair-stepper 45 min"},{t:"bike",l:"Easy bike 35 min"}]},
+    {lbl:"Wed 5/13",sessions:[{t:"rest",l:"OFF"}]}
+  ]},
+  {wk:7,start:"May 14",phase:"Recovery",focus:"Recovery",hours:4.5,days:[
+    {lbl:"Thu 5/14",sessions:[{t:"strength",l:"Workout A (light)",wkt:"A"}]},
+    {lbl:"Fri 5/15",sessions:[{t:"swim",l:"Easy swim 30 min"}]},
+    {lbl:"Sat 5/16",sessions:[{t:"bike",l:"Easy spin 40 min"}]},
+    {lbl:"Sun 5/17",sessions:[{t:"rest",l:"OFF or walk"}]},
+    {lbl:"Mon 5/18",sessions:[{t:"hike",l:"Easy hike 4 mi"}]},
+    {lbl:"Tue 5/19",sessions:[{t:"stairs",l:"Stair-stepper 25 min"}]},
+    {lbl:"Wed 5/20",sessions:[{t:"rest",l:"OFF"}]}
+  ]},
+  {wk:8,start:"May 21",phase:"Base",focus:"Build volume & muscular endurance",hours:7,days:[
+    {lbl:"Thu 5/21",sessions:[{t:"strength",l:"Workout A",wkt:"A"}]},
+    {lbl:"Fri 5/22",sessions:[{t:"strength",l:"Workout B",wkt:"B"},{t:"bike",l:"Aerobic bike 45 min"}]},
+    {lbl:"Sat 5/23",sessions:[{t:"strength",l:"Workout C",wkt:"C"},{t:"stairs",l:"Stair-stepper 40 min"}]},
+    {lbl:"Sun 5/24",sessions:[{t:"swim",l:"Swim 50 min"}]},
+    {lbl:"Mon 5/25",sessions:[{t:"hike",l:"Long hike: 8 mi / 2,200 ft"}]},
+    {lbl:"Tue 5/26",sessions:[{t:"stairs",l:"Stair-stepper 45 min"},{t:"bike",l:"Easy bike 35 min"}]},
+    {lbl:"Wed 5/27",sessions:[{t:"rest",l:"OFF"}]}
+  ]},
+  {wk:9,start:"May 28",phase:"Base",focus:"Build volume & muscular endurance",hours:7.5,days:[
+    {lbl:"Thu 5/28",sessions:[{t:"strength",l:"Workout A",wkt:"A"}]},
+    {lbl:"Fri 5/29",sessions:[{t:"strength",l:"Workout B",wkt:"B"},{t:"bike",l:"Aerobic bike 50 min"}]},
+    {lbl:"Sat 5/30",sessions:[{t:"strength",l:"Workout C",wkt:"C"},{t:"stairs",l:"Stair-stepper 45 min"}]},
+    {lbl:"Sun 5/31",sessions:[{t:"swim",l:"Swim 50 min"}]},
+    {lbl:"Mon 6/1",sessions:[{t:"hike",l:"Long hike: 9 mi / 2,500 ft"}]},
+    {lbl:"Tue 6/2",sessions:[{t:"stairs",l:"Stair-stepper 50 min"},{t:"bike",l:"Easy bike 40 min"}]},
+    {lbl:"Wed 6/3",sessions:[{t:"rest",l:"OFF"}]}
+  ]},
+  {wk:10,start:"Jun 4",phase:"Base",focus:"Build volume & muscular endurance",hours:8,days:[
+    {lbl:"Thu 6/4",sessions:[{t:"strength",l:"Workout A",wkt:"A"}]},
+    {lbl:"Fri 6/5",sessions:[{t:"strength",l:"Workout B",wkt:"B"},{t:"bike",l:"Aerobic bike 55 min"}]},
+    {lbl:"Sat 6/6",sessions:[{t:"strength",l:"Workout C",wkt:"C"},{t:"stairs",l:"Stair-stepper 50 min"}]},
+    {lbl:"Sun 6/7",sessions:[{t:"swim",l:"Swim 55 min"}]},
+    {lbl:"Mon 6/8",sessions:[{t:"hike",l:"Long hike: 9–10 mi / 2,800 ft"}]},
+    {lbl:"Tue 6/9",sessions:[{t:"stairs",l:"Stair-stepper 55 min"},{t:"bike",l:"Easy bike 40 min"}]},
+    {lbl:"Wed 6/10",sessions:[{t:"rest",l:"OFF"}]}
+  ]},
+  {wk:11,start:"Jun 11",phase:"Recovery",focus:"Recovery",hours:4.5,days:[
+    {lbl:"Thu 6/11",sessions:[{t:"strength",l:"Workout A (light)",wkt:"A"}]},
+    {lbl:"Fri 6/12",sessions:[{t:"swim",l:"Easy swim 30 min"}]},
+    {lbl:"Sat 6/13",sessions:[{t:"bike",l:"Easy spin 45 min"}]},
+    {lbl:"Sun 6/14",sessions:[{t:"rest",l:"OFF or walk"}]},
+    {lbl:"Mon 6/15",sessions:[{t:"hike",l:"Easy hike 4–5 mi"}]},
+    {lbl:"Tue 6/16",sessions:[{t:"stairs",l:"Stair-stepper 25 min"}]},
+    {lbl:"Wed 6/17",sessions:[{t:"rest",l:"OFF"}]}
+  ]},
+  {wk:12,start:"Jun 18",phase:"Base",focus:"Build volume & muscular endurance (5K vert)",hours:8,days:[
+    {lbl:"Thu 6/18",sessions:[{t:"strength",l:"Workout A",wkt:"A"}]},
+    {lbl:"Fri 6/19",sessions:[{t:"strength",l:"Workout B",wkt:"B"},{t:"bike",l:"Aerobic bike 55 min"}]},
+    {lbl:"Sat 6/20",sessions:[{t:"strength",l:"Workout C",wkt:"C"},{t:"stairs",l:"Stair-stepper 55 min"}]},
+    {lbl:"Sun 6/21",sessions:[{t:"swim",l:"Swim 55 min"}]},
+    {lbl:"Mon 6/22",sessions:[{t:"hike",l:"Long hike: 9–10 mi / 3,000 ft"}]},
+    {lbl:"Tue 6/23",sessions:[{t:"stairs",l:"Stair-stepper 60 min"},{t:"bike",l:"Easy bike 40 min"}]},
+    {lbl:"Wed 6/24",sessions:[{t:"rest",l:"OFF"}]}
+  ]},
+  {wk:13,start:"Jun 25",phase:"Base",focus:"Build volume & muscular endurance (6K vert)",hours:8.5,days:[
+    {lbl:"Thu 6/25",sessions:[{t:"strength",l:"Workout A",wkt:"A"}]},
+    {lbl:"Fri 6/26",sessions:[{t:"strength",l:"Workout B",wkt:"B"},{t:"bike",l:"Aerobic bike 60 min"}]},
+    {lbl:"Sat 6/27",sessions:[{t:"strength",l:"Workout C",wkt:"C"},{t:"stairs",l:"Stair-stepper 60 min"}]},
+    {lbl:"Sun 6/28",sessions:[{t:"swim",l:"Swim 55 min"}]},
+    {lbl:"Mon 6/29",sessions:[{t:"hike",l:"Long hike: 10–11 mi / 3,500 ft"}]},
+    {lbl:"Tue 6/30",sessions:[{t:"stairs",l:"Stair-stepper 65 min"},{t:"bike",l:"Easy bike 40 min"}]},
+    {lbl:"Wed 7/1",sessions:[{t:"rest",l:"OFF"}]}
+  ]},
+  {wk:14,start:"Jul 2",phase:"Base",focus:"Build volume & muscular endurance (7K vert)",hours:9,days:[
+    {lbl:"Thu 7/2",sessions:[{t:"strength",l:"Workout A",wkt:"A"}]},
+    {lbl:"Fri 7/3",sessions:[{t:"strength",l:"Workout B",wkt:"B"},{t:"bike",l:"Aerobic bike 60 min"}]},
+    {lbl:"Sat 7/4",sessions:[{t:"strength",l:"Workout C",wkt:"C"},{t:"stairs",l:"Stair-stepper 65 min"}]},
+    {lbl:"Sun 7/5",sessions:[{t:"swim",l:"Swim 60 min"}]},
+    {lbl:"Mon 7/6",sessions:[{t:"hike",l:"Long hike: 10–11 mi / 4,000 ft"}]},
+    {lbl:"Tue 7/7",sessions:[{t:"stairs",l:"Stair-stepper 70 min"},{t:"bike",l:"Easy bike 45 min"}]},
+    {lbl:"Wed 7/8",sessions:[{t:"rest",l:"OFF"}]}
+  ]},
+  {wk:15,start:"Jul 9",phase:"Recovery",focus:"Recovery",hours:5,days:[
+    {lbl:"Thu 7/9",sessions:[{t:"strength",l:"Workout A (light)",wkt:"A"}]},
+    {lbl:"Fri 7/10",sessions:[{t:"swim",l:"Easy swim 35 min"}]},
+    {lbl:"Sat 7/11",sessions:[{t:"bike",l:"Easy spin 50 min"}]},
+    {lbl:"Sun 7/12",sessions:[{t:"rest",l:"OFF or walk"}]},
+    {lbl:"Mon 7/13",sessions:[{t:"hike",l:"Easy hike 5 mi"}]},
+    {lbl:"Tue 7/14",sessions:[{t:"stairs",l:"Stair-stepper 30 min"}]},
+    {lbl:"Wed 7/15",sessions:[{t:"rest",l:"OFF"}]}
+  ]},
+  {wk:16,start:"Jul 16",phase:"Build",focus:"Introduce specificity (8K vert)",hours:9,days:[
+    {lbl:"Thu 7/16",sessions:[{t:"strength",l:"Workout A",wkt:"A"}]},
+    {lbl:"Fri 7/17",sessions:[{t:"run",l:"Run: hill repeats 45 min"},{t:"bike",l:"Easy bike 35 min"}]},
+    {lbl:"Sat 7/18",sessions:[{t:"strength",l:"Workout C",wkt:"C"},{t:"stairs",l:"Stair-stepper 55 min"}]},
+    {lbl:"Sun 7/19",sessions:[{t:"swim",l:"Swim 60 min"}]},
+    {lbl:"Mon 7/20",sessions:[{t:"hike",l:"Long hike: 11–12 mi / 4,500 ft"}]},
+    {lbl:"Tue 7/21",sessions:[{t:"stairs",l:"Stair-stepper 70 min"},{t:"run",l:"Easy run 30 min"}]},
+    {lbl:"Wed 7/22",sessions:[{t:"rest",l:"OFF"}]}
+  ]},
+  {wk:17,start:"Jul 23",phase:"Build",focus:"Introduce specificity (9K vert)",hours:9.5,days:[
+    {lbl:"Thu 7/23",sessions:[{t:"strength",l:"Workout A",wkt:"A"}]},
+    {lbl:"Fri 7/24",sessions:[{t:"run",l:"Run: hill repeats 50 min"},{t:"bike",l:"Easy bike 35 min"}]},
+    {lbl:"Sat 7/25",sessions:[{t:"strength",l:"Workout C",wkt:"C"},{t:"stairs",l:"Stair-stepper 60 min"}]},
+    {lbl:"Sun 7/26",sessions:[{t:"swim",l:"Swim 60 min"}]},
+    {lbl:"Mon 7/27",sessions:[{t:"hike",l:"Long hike: 11–12 mi / 5,000 ft"}]},
+    {lbl:"Tue 7/28",sessions:[{t:"stairs",l:"Stair-stepper 75 min"},{t:"run",l:"Easy run 35 min"}]},
+    {lbl:"Wed 7/29",sessions:[{t:"rest",l:"OFF"}]}
+  ]},
+  {wk:18,start:"Jul 30",phase:"Recovery",focus:"Recovery",hours:5,days:[
+    {lbl:"Thu 7/30",sessions:[{t:"strength",l:"Workout A (light)",wkt:"A"}]},
+    {lbl:"Fri 7/31",sessions:[{t:"swim",l:"Easy swim 35 min"}]},
+    {lbl:"Sat 8/1",sessions:[{t:"bike",l:"Easy spin 50 min"}]},
+    {lbl:"Sun 8/2",sessions:[{t:"rest",l:"OFF or walk"}]},
+    {lbl:"Mon 8/3",sessions:[{t:"hike",l:"Easy hike 5 mi"}]},
+    {lbl:"Tue 8/4",sessions:[{t:"stairs",l:"Stair-stepper 30 min"}]},
+    {lbl:"Wed 8/5",sessions:[{t:"rest",l:"OFF"}]}
+  ]},
+  {wk:19,start:"Aug 6",phase:"Build",focus:"Introduce specificity (10K vert)",hours:10,days:[
+    {lbl:"Thu 8/6",sessions:[{t:"strength",l:"Workout A",wkt:"A"}]},
+    {lbl:"Fri 8/7",sessions:[{t:"run",l:"Run: tempo 50 min"},{t:"bike",l:"Easy bike 35 min"}]},
+    {lbl:"Sat 8/8",sessions:[{t:"strength",l:"Workout C",wkt:"C"},{t:"stairs",l:"Stair-stepper 65 min"}]},
+    {lbl:"Sun 8/9",sessions:[{t:"swim",l:"Swim 65 min"}]},
+    {lbl:"Mon 8/10",sessions:[{t:"hike",l:"Long hike: 13–14 mi / 5,500 ft"}]},
+    {lbl:"Tue 8/11",sessions:[{t:"stairs",l:"Stair-stepper 80 min"},{t:"run",l:"Easy run 35 min"}]},
+    {lbl:"Wed 8/12",sessions:[{t:"rest",l:"OFF"}]}
+  ]},
+  {wk:20,start:"Aug 13",phase:"Build",focus:"Introduce specificity (11K vert)",hours:10,days:[
+    {lbl:"Thu 8/13",sessions:[{t:"strength",l:"Workout A",wkt:"A"}]},
+    {lbl:"Fri 8/14",sessions:[{t:"run",l:"Run: hill repeats 55 min"},{t:"bike",l:"Easy bike 35 min"}]},
+    {lbl:"Sat 8/15",sessions:[{t:"strength",l:"Workout C",wkt:"C"},{t:"stairs",l:"Stair-stepper 65 min"}]},
+    {lbl:"Sun 8/16",sessions:[{t:"swim",l:"Swim 65 min"}]},
+    {lbl:"Mon 8/17",sessions:[{t:"hike",l:"Long hike: 13–14 mi / 6,000 ft"}]},
+    {lbl:"Tue 8/18",sessions:[{t:"stairs",l:"Stair-stepper 80 min"},{t:"run",l:"Easy run 40 min"}]},
+    {lbl:"Wed 8/19",sessions:[{t:"rest",l:"OFF"}]}
+  ]},
+  {wk:21,start:"Aug 20",phase:"Recovery",focus:"Recovery",hours:5,days:[
+    {lbl:"Thu 8/20",sessions:[{t:"strength",l:"Workout A (light)",wkt:"A"}]},
+    {lbl:"Fri 8/21",sessions:[{t:"swim",l:"Easy swim 35 min"}]},
+    {lbl:"Sat 8/22",sessions:[{t:"bike",l:"Easy spin 50 min"}]},
+    {lbl:"Sun 8/23",sessions:[{t:"rest",l:"OFF or walk"}]},
+    {lbl:"Mon 8/24",sessions:[{t:"hike",l:"Easy hike 5–6 mi"}]},
+    {lbl:"Tue 8/25",sessions:[{t:"stairs",l:"Stair-stepper 30 min"}]},
+    {lbl:"Wed 8/26",sessions:[{t:"rest",l:"OFF"}]}
+  ]},
+  {wk:22,start:"Aug 27",phase:"Peak",focus:"Event prep — back-to-back long hikes",hours:10,days:[
+    {lbl:"Thu 8/27",sessions:[{t:"strength",l:"Workout A",wkt:"A"}]},
+    {lbl:"Fri 8/28",sessions:[{t:"run",l:"Run: hill repeats 45 min"},{t:"bike",l:"Easy bike 35 min"}]},
+    {lbl:"Sat 8/29",sessions:[{t:"strength",l:"Workout C",wkt:"C"},{t:"stairs",l:"Stair-stepper 55 min"}]},
+    {lbl:"Sun 8/30",sessions:[{t:"swim",l:"Swim 55 min"}]},
+    {lbl:"Mon 8/31",sessions:[{t:"bb",l:"B2B Day 1: 14–15 mi / 5,000 ft"}]},
+    {lbl:"Tue 9/1",sessions:[{t:"bb",l:"B2B Day 2: 6 mi / 1,500 ft"}]},
+    {lbl:"Wed 9/2",sessions:[{t:"rest",l:"OFF"}]}
+  ]},
+  {wk:23,start:"Sep 3",phase:"Peak",focus:"Event prep — back-to-back long hikes",hours:10,days:[
+    {lbl:"Thu 9/3",sessions:[{t:"strength",l:"Workout A",wkt:"A"}]},
+    {lbl:"Fri 9/4",sessions:[{t:"run",l:"Run: hill repeats 45 min"},{t:"bike",l:"Easy bike 35 min"}]},
+    {lbl:"Sat 9/5",sessions:[{t:"strength",l:"Workout C",wkt:"C"},{t:"stairs",l:"Stair-stepper 55 min"}]},
+    {lbl:"Sun 9/6",sessions:[{t:"swim",l:"Swim 55 min"}]},
+    {lbl:"Mon 9/7",sessions:[{t:"bb",l:"B2B Day 1: 14–15 mi / 5,000 ft"}]},
+    {lbl:"Tue 9/8",sessions:[{t:"bb",l:"B2B Day 2: 6 mi / 1,500 ft"}]},
+    {lbl:"Wed 9/9",sessions:[{t:"rest",l:"OFF"}]}
+  ]},
+  {wk:24,start:"Sep 10",phase:"Taper",focus:"Increase sharpness",hours:7,days:[
+    {lbl:"Thu 9/10",sessions:[{t:"strength",l:"Workout A (light)",wkt:"A"}]},
+    {lbl:"Fri 9/11",sessions:[{t:"run",l:"Run: short tempo 35 min"}]},
+    {lbl:"Sat 9/12",sessions:[{t:"stairs",l:"Stair-stepper 45 min"},{t:"bike",l:"Easy bike 35 min"}]},
+    {lbl:"Sun 9/13",sessions:[{t:"swim",l:"Swim 45 min"}]},
+    {lbl:"Mon 9/15",sessions:[{t:"hike",l:"Hike: 9–10 mi / 2,000 ft"}]},
+    {lbl:"Tue 9/16",sessions:[{t:"stairs",l:"Stair-stepper 35 min"}]},
+    {lbl:"Wed 9/17",sessions:[{t:"rest",l:"OFF"}]}
+  ]},
+  {wk:25,start:"Sep 17",phase:"Taper",focus:"Increase sharpness",hours:5,days:[
+    {lbl:"Thu 9/17",sessions:[{t:"bike",l:"Easy bike 35 min"}]},
+    {lbl:"Fri 9/18",sessions:[{t:"run",l:"Run: strides 25 min"}]},
+    {lbl:"Sat 9/19",sessions:[{t:"swim",l:"Easy swim 30 min"}]},
+    {lbl:"Sun 9/20",sessions:[{t:"strength",l:"Workout A (very light)",wkt:"A"}]},
+    {lbl:"Mon 9/22",sessions:[{t:"hike",l:"Hike: 6–7 mi easy-moderate"}]},
+    {lbl:"Tue 9/23",sessions:[{t:"stairs",l:"Stair-stepper 20 min (easy)"}]},
+    {lbl:"Wed 9/24",sessions:[{t:"rest",l:"OFF"}]}
+  ]},
+  {wk:26,start:"Sep 24",phase:"Taper",focus:"Race week",hours:2,days:[
+    {lbl:"Thu 9/24",sessions:[{t:"bike",l:"Easy spin 25 min"}]},
+    {lbl:"Fri 9/25",sessions:[{t:"swim",l:"Easy swim 20 min"}]},
+    {lbl:"Sat 9/26",sessions:[{t:"run",l:"Easy run/walk 20 min"}]},
+    {lbl:"Sun 9/27",sessions:[{t:"rest",l:"Travel / OFF"}]},
+    {lbl:"Mon 9/28",sessions:[{t:"hike",l:"Shakeout: 2–3 mi flat/easy"}]},
+    {lbl:"Tue 9/29",sessions:[{t:"rest",l:"REST — final prep"}]},
+    {lbl:"Wed 9/30",sessions:[{t:"hike",l:"EVENT: South Kaibab down to Phantom Ranch"}]}
+  ]}
+];
+
+const STORAGE_KEY = 'gc-r2r-demo-v1';
+let allData = {};
+let kneeChartInst = null;
+
+function load() {
+  try { const s = localStorage.getItem(STORAGE_KEY); if (s) allData = JSON.parse(s); } catch(e) { allData = {}; }
+}
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(allData)); } catch(e) {}
+}
+function getWk(n) { return allData['wk'+n] || { entries: [], wknotes: '', knee: null }; }
+function computeActuals(entries) {
+  let hrs=0,mi=0,vert=0;
+  (entries||[]).forEach(e => { hrs+=parseFloat(e.hrs)||0; mi+=parseFloat(e.miles)||0; vert+=parseInt(e.vert)||0; });
+  return { hrs, mi, vert };
+}
+
+function updateStats() {
+  let weeks=0,sessions=0,hrs=0,vert=0;
+  for (const k in allData) {
+    const d = allData[k];
+    if (d.entries && d.entries.length) { weeks++; sessions += d.entries.length; }
+    const a = computeActuals(d.entries); hrs += a.hrs; vert += a.vert;
+  }
+  document.getElementById('st-weeks').textContent = weeks;
+  document.getElementById('st-sessions').textContent = sessions;
+  document.getElementById('st-hours').textContent = hrs.toFixed(1);
+  document.getElementById('st-vert').textContent = vert.toLocaleString();
+}
+
+function kneeColor(v) { return v<=2?'#5A7A4A':v<=5?'#C47830':v<=7?'#C45C2E':'#B84040'; }
+function kneeBg(v) { return v<=2?'#EBF2E6':v<=5?'#FDF3E0':v<=7?'#FCECD8':'#FAEAEA'; }
+function kneeSelClass(v) { return v<=2?'sel-green':v<=5?'sel-amber':v<=7?'sel-orange':'sel-red'; }
+
+function buildKneeChart() {
+  const labels=[], data=[], colors=[];
+  PLAN.forEach(w => {
+    const d = getWk(w.wk);
+    if (d.knee !== null && d.knee !== undefined) {
+      labels.push('Wk '+w.wk); data.push(d.knee); colors.push(kneeColor(d.knee));
+    }
+  });
+  const ctx = document.getElementById('kneeChart');
+  if (!ctx) return;
+  if (kneeChartInst) { kneeChartInst.destroy(); kneeChartInst = null; }
+  if (!data.length) {
+    const c = ctx.getContext('2d');
+    c.clearRect(0,0,ctx.width,ctx.height);
+    c.font = '13px DM Sans, sans-serif'; c.fillStyle = '#9C856E';
+    c.fillText('Knee scores will appear here as you log weeks.', 16, 50);
+    return;
+  }
+  kneeChartInst = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets: [{ data, pointBackgroundColor: colors, pointBorderColor: colors, borderColor: '#C8B89A', borderWidth: 1.5, tension: 0.35, fill: false, pointRadius: 6, pointHoverRadius: 8 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => 'Score: '+ctx.raw+' — '+KNEE_DESCS[ctx.raw] }, backgroundColor: '#2C1810', titleColor: '#F2E8D9', bodyColor: '#C8B89A' } },
+      scales: {
+        y: { min: 0, max: 10, ticks: { stepSize: 2, font: { size: 11, family: 'DM Sans' }, color: '#9C856E' }, grid: { color: 'rgba(139,115,85,0.1)' }, border: { color: 'rgba(139,115,85,0.2)' } },
+        x: { ticks: { font: { size: 10, family: 'DM Sans' }, color: '#9C856E' }, grid: { display: false }, border: { color: 'rgba(139,115,85,0.2)' } }
+      }
+    }
+  });
+}
+
+function toggleWorkout(id) { const el = document.getElementById(id); if (el) el.classList.toggle('open'); }
+function toggle(wk) {
+  const b = document.getElementById('body-'+wk);
+  const c = document.getElementById('chev-'+wk);
+  const h = document.getElementById('hdr-'+wk);
+  if (b) { const o = b.classList.toggle('open'); if(c) c.classList.toggle('open',o); if(h) h.classList.toggle('is-open',o); }
+}
+
+function renderAll() {
+  const ph = document.getElementById('phFilter').value;
+  const show = document.getElementById('showFilter').value;
+  const c = document.getElementById('planContainer');
+  c.innerHTML = '';
+  const today = new Date('2026-04-01');
+  PLAN.forEach(w => {
+    if (ph !== 'all' && w.phase !== ph) return;
+    const wstart = new Date(w.start+', 2026');
+    if (show === 'upcoming' && wstart <= today) return;
+    if (show === 'logged') { const d = getWk(w.wk); if (!d.entries||!d.entries.length) return; }
+    c.appendChild(buildCard(w));
+  });
+  updateStats(); buildKneeChart();
+}
+
+function buildCard(w) {
+  const d = getWk(w.wk);
+  const act = computeActuals(d.entries);
+  const pct = act.hrs ? Math.min(100, Math.round(act.hrs/w.hours*100)) : 0;
+  const kv = d.knee !== null && d.knee !== undefined ? d.knee : null;
+
+  const daysHTML = w.days.map(day => {
+    const sessHTML = day.sessions.map(s => {
+      if (s.wkt && WKT[s.wkt]) {
+        const wid = 'wkt-'+w.wk+'-'+day.lbl.replace(/\s/g,'')+'-'+s.wkt;
+        return `<div class="chip c-${s.t}" onclick="toggleWorkout('${wid}')">${s.l} &#9660;</div>
+          <div class="workout-detail" id="${wid}">
+            <div class="workout-detail-title">${WKT[s.wkt].label}</div>
+            <ol>${WKT[s.wkt].exercises.map(e=>`<li>${e}</li>`).join('')}</ol>
+          </div>`;
+      }
+      return `<div class="chip chip-nc c-${s.t}">${s.l}</div>`;
+    }).join('');
+    return `<div class="day-col"><div class="day-lbl">${day.lbl}</div>${sessHTML}</div>`;
+  }).join('');
+
+  const kneeHdrHTML = kv !== null
+    ? `<span class="knee-hdr-badge" style="background:${kneeBg(kv)};color:${kneeColor(kv)}">knee ${kv}</span>`
+    : `<span></span>`;
+
+  const div = document.createElement('div');
+  div.className = 'week-card';
+  div.innerHTML = `
+    <div class="week-hdr" id="hdr-${w.wk}" onclick="toggle(${w.wk})">
+      <div class="chev" id="chev-${w.wk}">&#9654;</div>
+      <div class="wk-info">
+        <div class="wk-num">Week ${w.wk}</div>
+        <div class="wk-date">${w.start}</div>
+        <div class="wk-focus">${w.focus}</div>
+        ${d.trailUrl ? `<a class="trail-badge" href="${d.trailUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()">&#9650; AllTrails planned</a>` : ''}
+        <div class="prog-wrap"><div class="prog-bar"><div class="prog-fill" id="pf-${w.wk}" style="width:${pct}%"></div></div></div>
+      </div>
+      <span class="wk-hrs" id="hdr-hrs-${w.wk}">${act.hrs>0?act.hrs.toFixed(1)+'h / '+w.hours+'h':w.hours+'h planned'}</span>
+      <span class="wk-vert" id="hdr-vert-${w.wk}">${act.vert>0?act.vert.toLocaleString()+' ft':''}</span>
+      ${kneeHdrHTML.replace('<span>', `<span id="hdr-knee-${w.wk}">`)}
+      <span class="ph-badge ph-${w.phase}">${w.phase}</span>
+    </div>
+    <div class="week-body" id="body-${w.wk}">
+      <div class="days-grid">${daysHTML}</div>
+      <hr class="divider">
+      <div class="actuals-row">
+        <div class="act-card"><div class="act-label">Hours</div><div class="act-val" id="ac-hrs-${w.wk}">${act.hrs>0?act.hrs.toFixed(1):'—'}</div><div class="act-sub">of ${w.hours} planned</div></div>
+        <div class="act-card"><div class="act-label">Miles</div><div class="act-val" id="ac-mi-${w.wk}">${act.mi>0?act.mi.toFixed(1):'—'}</div><div class="act-sub">&nbsp;</div></div>
+        <div class="act-card"><div class="act-label">Vertical (ft)</div><div class="act-val" id="ac-vert-${w.wk}">${act.vert>0?act.vert.toLocaleString():'—'}</div><div class="act-sub">&nbsp;</div></div>
+        <div class="act-card"><div class="act-label">Knee pain</div>
+          <div class="act-val" id="ac-knee-${w.wk}" style="color:${kv!==null?kneeColor(kv):'var(--canyon-red)'}">${kv!==null?kv:'—'}</div>
+          <div class="act-sub" id="ac-knee-desc-${w.wk}">${kv!==null?KNEE_DESCS[kv]:'not logged'}</div>
+        </div>
+      </div>
+      <div class="knee-section">
+        <div class="section-label">Knee pain this week</div>
+        <div class="knee-row">
+          <div class="knee-btns" id="ks-${w.wk}">
+            ${[0,1,2,3,4,5,6,7,8,9,10].map(i=>`<button class="kb${kv===i?' '+kneeSelClass(i):''}" onclick="setKnee(${w.wk},${i})" title="${KNEE_DESCS[i]}">${i}</button>`).join('')}
+          </div>
+          <span class="knee-desc-text" id="kdesc-${w.wk}">${kv!==null?KNEE_DESCS[kv]:''}</span>
+        </div>
+      </div>
+      <div class="trail-link-row">
+        <label>Planned trail (AllTrails link)</label>
+        <input class="trail-link-input" type="url" id="turl-${w.wk}" placeholder="Paste AllTrails URL here..." value="${d.trailUrl||''}">
+        ${d.trailUrl ? `<a class="trail-link-view" href="${d.trailUrl}" target="_blank" rel="noopener">View trail &#8599;</a>` : ''}
+        <button class="btn" onclick="saveTrailUrl(${w.wk})">Save link</button>
+      </div>
+      <div class="section-label">Week notes</div>
+      <textarea class="notes-field" id="wnotes-${w.wk}" placeholder="How did the week go? Knee response, energy, adjustments made...">${d.wknotes||''}</textarea>
+      <div class="section-label">Log a session</div>
+      <div class="log-form">
+        <div class="form-grid-3">
+          <div class="field"><label>Type</label><select id="st-${w.wk}">${TYPES.map(t=>`<option value="${t}">${t}</option>`).join('')}</select></div>
+          <div class="field"><label>Duration (hrs)</label><input type="number" step="0.25" min="0" id="sh-${w.wk}" placeholder="e.g. 1.5"></div>
+          <div class="field"><label>Miles</label><input type="number" step="0.1" min="0" id="sm-${w.wk}" placeholder="e.g. 9.2"></div>
+        </div>
+        <div class="form-grid-3">
+          <div class="field"><label>Vertical (ft)</label><input type="number" step="100" min="0" id="sv-${w.wk}" placeholder="e.g. 2800"></div>
+          <div class="field"><label>Location / route</label><input type="text" id="sl-${w.wk}" placeholder="e.g. White Oak Canyon"></div>
+          <div class="field"><label>Date</label><input type="text" id="sd-${w.wk}" placeholder="e.g. Mon 4/6"></div>
+        </div>
+        <div class="field" style="margin-bottom:10px">
+          <label>Notes (effort, knee feel, conditions)</label>
+          <textarea id="sn-${w.wk}" placeholder="e.g. Felt strong on descent, left knee tracked well, some quad burn last mile..."></textarea>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" onclick="addEntry(${w.wk})">+ Add session</button>
+          <button class="btn" onclick="saveNotes(${w.wk})">Save notes</button>
+          <span class="status-msg" id="status-${w.wk}"></span>
+        </div>
+      </div>
+      <div class="entry-list" id="entries-${w.wk}">${renderEntries(w.wk, d.entries||[])}</div>
+    </div>`;
+  return div;
+}
+
+function renderEntries(wk, entries) {
+  if (!entries||!entries.length) return `<div class="no-entries">No sessions logged yet.</div>`;
+  return entries.map((e,i) => `
+    <div class="entry-card">
+      <div class="entry-top">
+        <span class="entry-type c-${e.type}">${e.type}</span>
+        ${e.date?`<span class="entry-meta">${e.date}</span>`:''}
+        ${e.location?`<span class="entry-meta">${e.location}</span>`:''}
+        <button class="btn btn-danger" style="margin-left:auto" onclick="deleteEntry(${wk},${i})">remove</button>
+      </div>
+      <div class="entry-metrics">
+        ${e.hrs?`<div class="entry-metric"><strong>${e.hrs}h</strong> duration</div>`:''}
+        ${e.miles?`<div class="entry-metric"><strong>${e.miles} mi</strong></div>`:''}
+        ${e.vert?`<div class="entry-metric"><strong>${parseInt(e.vert).toLocaleString()} ft</strong> vert</div>`:''}
+      </div>
+      ${e.notes?`<div class="entry-note">${e.notes}</div>`:''}
+    </div>`).join('');
+}
+
+function refreshActuals(wk) {
+  const d = getWk(wk); const act = computeActuals(d.entries);
+  const plan = PLAN.find(p=>p.wk===wk);
+  const pct = act.hrs&&plan ? Math.min(100,Math.round(act.hrs/plan.hours*100)) : 0;
+  const pf = document.getElementById('pf-'+wk); if(pf) pf.style.width=pct+'%';
+  const hh = document.getElementById('ac-hrs-'+wk); if(hh) hh.textContent=act.hrs>0?act.hrs.toFixed(1):'—';
+  const hm = document.getElementById('ac-mi-'+wk); if(hm) hm.textContent=act.mi>0?act.mi.toFixed(1):'—';
+  const hv = document.getElementById('ac-vert-'+wk); if(hv) hv.textContent=act.vert>0?act.vert.toLocaleString():'—';
+  const hdrh = document.getElementById('hdr-hrs-'+wk); if(hdrh&&plan) hdrh.textContent=act.hrs>0?act.hrs.toFixed(1)+'h / '+plan.hours+'h':plan.hours+'h planned';
+  const hdrv = document.getElementById('hdr-vert-'+wk); if(hdrv) hdrv.textContent=act.vert>0?act.vert.toLocaleString()+' ft':'';
+  document.getElementById('entries-'+wk).innerHTML = renderEntries(wk, d.entries||[]);
+  updateStats();
+}
+
+function flash(wk, msg) {
+  const el = document.getElementById('status-'+wk);
+  if (el) { el.textContent=msg; setTimeout(()=>{el.textContent='';}, 2500); }
+}
+
+function setKnee(wk, val) {
+  const d = getWk(wk); d.knee=val; allData['wk'+wk]=d; save();
+  document.querySelectorAll(`#ks-${wk} .kb`).forEach((b,i) => { b.className='kb'+(i===val?' '+kneeSelClass(val):''); });
+  const desc = document.getElementById('kdesc-'+wk); if(desc) desc.textContent=KNEE_DESCS[val];
+  const acK = document.getElementById('ac-knee-'+wk); if(acK){acK.textContent=val;acK.style.color=kneeColor(val);}
+  const acD = document.getElementById('ac-knee-desc-'+wk); if(acD) acD.textContent=KNEE_DESCS[val];
+  const hdrK = document.getElementById('hdr-knee-'+wk);
+  if(hdrK){hdrK.style.background=kneeBg(val);hdrK.style.color=kneeColor(val);hdrK.textContent='knee '+val;}
+  buildKneeChart();
+}
+
+async function addEntry(wk) {
+  const hrs=document.getElementById('sh-'+wk).value;
+  const mi=document.getElementById('sm-'+wk).value;
+  const vert=document.getElementById('sv-'+wk).value;
+  const type=document.getElementById('st-'+wk).value;
+  const notes=document.getElementById('sn-'+wk).value.trim();
+  const loc=document.getElementById('sl-'+wk).value.trim();
+  const date=document.getElementById('sd-'+wk).value.trim();
+  if (!hrs&&!mi&&!vert&&!notes) return;
+  const d = getWk(wk); if(!d.entries) d.entries=[];
+  d.entries.push({type,hrs:hrs||null,miles:mi||null,vert:vert||null,notes,location:loc,date});
+  allData['wk'+wk]=d; save();
+  ['sh-','sm-','sv-','sn-','sl-','sd-'].forEach(p=>{const el=document.getElementById(p+wk);if(el)el.value='';});
+  refreshActuals(wk); flash(wk, 'Session saved!');
+}
+
+function saveNotes(wk) {
+  const d = getWk(wk); d.wknotes=document.getElementById('wnotes-'+wk).value||'';
+  allData['wk'+wk]=d; save(); flash(wk, 'Notes saved!');
+}
+
+function saveTrailUrl(wk) {
+  const url = document.getElementById('turl-'+wk).value.trim();
+  const d = getWk(wk); d.trailUrl = url || null;
+  allData['wk'+wk]=d; save();
+  const viewEl = document.querySelector(`#turl-${wk} ~ a.trail-link-view`);
+  if (url) {
+    if (viewEl) { viewEl.href=url; }
+    else {
+      const input = document.getElementById('turl-'+wk);
+      const a = document.createElement('a');
+      a.className='trail-link-view'; a.href=url; a.target='_blank'; a.rel='noopener'; a.textContent='View trail ↗';
+      input.parentNode.insertBefore(a, input.nextSibling);
+    }
+  } else if (viewEl) { viewEl.remove(); }
+  flash(wk, 'Trail link saved!');
+  const badge = document.querySelector(`#hdr-${wk} .trail-badge`);
+  const wkInfo = document.querySelector(`#hdr-${wk} .wk-info`);
+  if (url && !badge && wkInfo) {
+    const a = document.createElement('a');
+    a.className='trail-badge'; a.href=url; a.target='_blank'; a.rel='noopener'; a.textContent='▲ AllTrails planned';
+    a.onclick = e => e.stopPropagation();
+    wkInfo.appendChild(a);
+  } else if (!url && badge) { badge.remove(); }
+}
+
+function deleteEntry(wk, idx) {
+  const d = getWk(wk);
+  if (d.entries) { d.entries.splice(idx,1); allData['wk'+wk]=d; save(); }
+  refreshActuals(wk);
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify({exported:new Date().toISOString(),data:allData},null,2)],{type:'application/json'});
+  const a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='gc-r2r-log.json'; a.click();
+}
+
+function importData() { document.getElementById('importFile').click(); }
+function handleImport(e) {
+  const file = e.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      allData = parsed.data || parsed.plan_log || parsed;
+      save(); renderAll();
+      alert('Import successful!');
+    } catch(err) { alert('Could not parse JSON file.'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+load();
+renderAll();
+</script>
+</body>
+</html>
